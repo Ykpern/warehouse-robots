@@ -8,20 +8,31 @@ Multiple robots travelling on a shared grid need reservations in both space and 
 
 The planner searches grid/time states with breadth-first search and accounts for previous routes' vertex and directed-edge reservations. The report calculates moves, waits and makespan. The independent verifier checks shared positions and opposite-direction edge swaps at each time step.
 
+### Space-time route planning and verification
+
+The planning and verification stages separate reservation-aware route construction from independent checks for vertex conflicts and opposing edge swaps.
+
 ```mermaid
 flowchart TD
-    A["Grid obstacles and robot endpoints"]
-    B["Plan space-time reserved paths"]
-    C["Verify vertex and edge conflicts"]
-    D["Conflict and makespan report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Grid layout, walls and robot endpoints"] --> B["Plan next robot using space-time BFS"]
+    B --> C{"Collision-free path found?"}
+    C -->|No| X["Raise no-path error"]
+    C -->|Yes| D["Reserve path vertices and directed edges"]
+    D --> E{"More robots?"}
+    E -->|Yes| B
+    E -->|No| F["Walk planned paths by time"]
+    F --> G{"Two robots occupy same vertex?"}
+    G -->|Yes| H["Record vertex conflict"]
+    G -->|No| I["Inspect directed movement"]
+    H --> I
+    I --> J{"Opposing edge swap?"}
+    J -->|Yes| K["Record swap conflict"]
+    J -->|No| L["Continue reservation verification"]
+    K --> L
+    L --> M{"All time steps checked?"}
+    M -->|No| F
+    M -->|Yes| N["Return conflicts and verification status"]
 ```
-
-The two branches use the same input. `path_verifier.py` contributes its own findings to the report assembled by `warehouse_simulation.py`, so the results can be inspected side by side.
 
 ## Getting started
 
