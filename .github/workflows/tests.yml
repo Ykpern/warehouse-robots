@@ -16,3 +16,4 @@ jobs:
       - run: python test_path_verifier.py
       - run: python test_client.py
       - run: python test_batch_runner.py
+      - run: python test_joint_planner.py

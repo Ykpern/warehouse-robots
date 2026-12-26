@@ -1,0 +1,7 @@
+{
+  "planning_mode":"joint","horizon":6,"max_states":20000,
+  "layout":{"width":3,"height":2,"walls":[],"robots":[
+    {"id":"a","start":[0,0],"goal":[1,1]},
+    {"id":"b","start":[1,0],"goal":[0,0]}
+  ]}
+}

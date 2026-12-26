@@ -44,6 +44,18 @@ flowchart TD
 | [`warehouse_simulation.py`](warehouse_simulation.py) | Conflict and makespan report (scenario orchestration) | `base_run`, `run` |
 | [`path_verifier.py`](path_verifier.py) | Verify vertex and edge conflicts | `verify`, `analyze` |
 
+## Joint-space search: find the minimum makespan on small grids
+
+When prioritized planning fixes one robot's path first, that route can unnecessarily block another robot. [`joint_planner.py`](joint_planner.py) adds a bounded breadth-first search over tuples of all robot positions. Each expansion chooses simultaneous moves (including wait), rejecting shared destination vertices and opposing edge swaps while constructing the next tuple. A visited-state map prevents re-expanding the same configuration; parent links reconstruct individual routes.
+
+```sh
+python report_cli.py --input examples/joint-search.json
+```
+
+The [three-by-two fixture](examples/joint-search.json) assigns `a` from `(0,0)` to `(1,1)` and `b` from `(1,0)` to `(0,0)`. Prioritized planning takes three ticks. Joint planning finds a **two-tick** route: `a` moves via `(0,1)` and `b` directly into the vacated cell. The verified report explores 30 distinct configurations (discovered states), with no collisions. The search minimizes makespan in this discrete model because every simultaneous transition costs one tick.
+
+The independent verifier also checks robot identity, endpoints, blocked cells and non-adjacent moves when given a layout. `planning_mode: "joint"` selects joint search; default `prioritized` keeps the larger-grid algorithm. Joint search is bounded to 100 grid cells, four robots, 60 ticks and a configurable state budget (20,000 default). Budget exhaustion is reported rather than presenting an unverified route as optimal.
+
 ## Two robots swap endpoints in a grid
 
 Two virtual robots start at opposite ends of a three-by-three grid and request each other's destination. The plan finishes within four ticks, and the independent verifier confirms no same-cell or opposing-edge conflicts.
@@ -102,7 +114,7 @@ cd warehouse-robots
 python report_cli.py --input examples/scenario.json --output report.json
 ```
 
-The report prints to stdout; `--output` also saves JSON.
+The report prints UTF-8 JSON; `--output` also saves it.
 
 ## Explore a different input
 
@@ -134,6 +146,7 @@ python test_server.py
 python test_path_verifier.py
 python test_client.py
 python test_batch_runner.py
+python test_joint_planner.py
 ```
 
 <details>
@@ -155,7 +168,7 @@ python batch_runner.py examples/batch.json --workers 2
 ```
 
 - Read: `GET /api/info`, `GET /api/scenario`
-- Execute: `POST /api/run`, `POST /api/batch` (body: `{"items": [...], "workers": 2}`)
+- Execute: `POST /api/run`, `POST /api/batch` (body: `{"items": [...], "workers": 2}`). POST request bodies are limited to 256 KiB, with a five-second socket read timeout.
 - Batch: ID + scenario per entry; 16 items, 4 workers maximum. Ordered results, isolated failures, successful-input SHA-256 fingerprints.
 
 Raw HTTP request in PowerShell:

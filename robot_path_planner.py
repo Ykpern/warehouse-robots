@@ -2,6 +2,7 @@ import argparse
 import json
 from collections import deque
 from pathlib import Path
+from joint_planner import validate_layout
 
 def plan(width, height, walls, start, goal, vertices, edges, horizon=60):
     if start in walls or goal in walls or start not in [(x, y) for x in range(width) for y in range(height)] or (not (0 <= goal[0] < width and 0 <= goal[1] < height)):
@@ -32,6 +33,9 @@ def plan(width, height, walls, start, goal, vertices, edges, horizon=60):
     return None
 
 def coordinate(config, horizon=60):
+    validate_layout(config)
+    if type(horizon) is not int or horizon<0 or horizon>1000:
+        raise ValueError('Invalid planning horizon')
     walls = {tuple(v) for v in config['walls']}
     vertices = set()
     edges = set()
