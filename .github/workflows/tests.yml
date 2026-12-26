@@ -10,6 +10,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python test_app.py
-      - run: python test_workflow.py
-      - run: python test_dashboard.py
+      - run: python test_robot_path_planner.py
+      - run: python test_warehouse_simulation.py
+      - run: python test_server.py
+      - run: python test_path_verifier.py
+      - run: python test_client.py
+      - run: python test_batch_runner.py

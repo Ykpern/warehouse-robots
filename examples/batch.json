@@ -1,0 +1,70 @@
+[
+  {
+    "id": "baseline",
+    "scenario": {
+      "layout": {
+        "width": 3,
+        "height": 3,
+        "walls": [],
+        "robots": [
+          {
+            "id": "a",
+            "start": [
+              0,
+              1
+            ],
+            "goal": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "b",
+            "start": [
+              2,
+              1
+            ],
+            "goal": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "repeat",
+    "scenario": {
+      "layout": {
+        "width": 3,
+        "height": 3,
+        "walls": [],
+        "robots": [
+          {
+            "id": "a",
+            "start": [
+              0,
+              1
+            ],
+            "goal": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "b",
+            "start": [
+              2,
+              1
+            ],
+            "goal": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    }
+  }
+]
