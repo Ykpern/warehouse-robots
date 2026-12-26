@@ -1,126 +1,182 @@
 # Warehouse Robot Path Planner
 
-Grid-based robot routing using breadth-first search with static obstacles and time reservations. Sequential priority planning prevents vertex collisions and head-on edge swaps in supported scenarios. No physical robots required.
+[![Tests](https://github.com/Ykpern/warehouse-robots/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/warehouse-robots/actions/workflows/tests.yml)
 
-## Run
+Multiple robots travelling on a shared grid need reservations in both space and time, not only individually short paths. This synthetic planner makes those reservations inspectable.
 
-```sh
-python robot_path_planner.py warehouse.json
+## How it works
+
+The planner searches grid/time states with breadth-first search and accounts for previous routes' vertex and directed-edge reservations. The report calculates moves, waits and makespan. The independent verifier checks shared positions and opposite-direction edge swaps at each time step.
+
+```mermaid
+flowchart TD
+    A["Grid obstacles and robot endpoints"]
+    B["Plan space-time reserved paths"]
+    C["Verify vertex and edge conflicts"]
+    D["Conflict and makespan report"]
+    A --> B
+    A --> C
+    B --> D
+    C --> D
+    D --> E["CLI or local HTTP response"]
 ```
 
-## Test
+The two branches use the same input. `path_verifier.py` contributes its own findings to the report assembled by `warehouse_simulation.py`, so the results can be inspected side by side.
+
+## Getting started
+
+**Requirements:** Python 3.12 (CI version). The repository has no third-party package installation step.
 
 ```sh
-python test_robot_path_planner.py
+git clone https://github.com/Ykpern/warehouse-robots.git
+cd warehouse-robots
 ```
 
-This educational prototype uses Python 3.10+ and the standard library.
-
-## Design and implementation
-
-**Domain:** Multi-agent path planning
-
-Breadth-first search explores grid positions indexed by time; prior routes reserve cells and directed edges to avoid collisions.
-
-## Data contract and behavior
-
-JSON defines width, height, wall coordinates and robot start/goal pairs. The planner returns a route per robot.
-
-## Repository structure
-
-| File | Responsibility |
-|---|---|
-| robot_path_planner.py | Core implementation and application entry point |
-| README.md | Usage and project documentation |
-| test_robot_path_planner.py | Automated functional checks |
-| .github/workflows/tests.yml | GitHub Actions workflow |
-
-## Test coverage
-
-Obstacle-aware search, vertex collision prevention and head-on edge swap prevention.
-
-The test suite runs locally without third-party dependencies or production credentials. Continuous integration executes the same project-level test command.
-
-## Engineering trade-offs and next steps
-
-This repository is a self-contained implementation prototype. For a larger or production deployment: Use scalable search, robot motion limits, richer scheduling and formal validation before deployment.
-
-## Advanced workflow
-
-Coordinate time-reserved warehouse routes, verify all vertex and edge constraints, and calculate travel, wait and total makespan metrics.
-
-The advanced workflow loads a structured scenario, executes the domain-specific pipeline, and returns a reproducible JSON report. It can be run independently of the original demonstration.
+Run the complete example without starting a server:
 
 ```sh
 python report_cli.py --input examples/scenario.json --output report.json
-python test_warehouse_simulation.py
 ```
 
-### Extended structure
-
-| File | Responsibility |
-|---|---|
-| `warehouse_simulation.py` | Domain-specific workflow and report logic |
-| `report_cli.py` | JSON scenario validation, CLI and atomic report writing |
-| `examples/scenario.json` | Reproducible input fixture |
-| `test_warehouse_simulation.py` | Functional behavior, direct execution, CLI integration and malformed input tests |
-
-The scenario data is illustrative and can be changed locally. The original and extended test suites run independently in continuous integration.
-
-## Interactive development workbench
-
-Launch the local HTTP service to edit the scenario and view live execution results in a web interface.
-
-    python server.py --port 8000
-
-Open http://127.0.0.1:8000. The interface loads the sample scenario, validates JSON and invokes the domain-specific workflow through the local API. Results can be exported as JSON. The service binds to loopback and is intended for local development.
-
-### Local API
-
-| Method | Endpoint | Response |
-|---|---|---|
-| GET | /api/info | Project metadata |
-| GET | /api/scenario | Example input |
-| POST | /api/run | Workflow execution report |
-
-Integration verification: python test_server.py. The test starts an isolated local HTTP server, loads the frontend and scenario, submits a real workflow request, and checks invalid request handling.
-
-## Modular architecture and engineering analysis
-
-**Independent space-time reservation verifier for coordinated robot paths.** The domain-specific `path_verifier.py` module operates on the scenario data independently of the original implementation. Its result is included under `engineering_analysis` in every CLI and HTTP report. The analysis is local and uses the synthetic demonstration inputs in `examples/scenario.json`.
-
-| Module | Responsibility |
-|---|---|
-| `robot_path_planner.py` | Core domain algorithms and models |
-| `warehouse_simulation.py` | Scenario orchestration and combined report |
-| `path_verifier.py` | Independent space-time reservation verifier for coordinated robot paths |
-| `report_cli.py` | Offline command-line execution |
-| `server.py` | Local HTTP API and web workbench |
-| `client.py` | HTTP client with structured errors and report output |
-| `test_robot_path_planner.py`, `test_warehouse_simulation.py` | Core and scenario checks |
-| `test_path_verifier.py` | New analysis, report integration and input immutability |
-| `test_server.py`, `test_client.py` | Real local HTTP integration tests |
-
-Run the complete scenario offline:
+For the interactive workbench, start the local service:
 
 ```sh
-python report_cli.py --input examples/scenario.json
+python server.py --port 8000
 ```
 
-Alternatively, start `python server.py --port 8000` in one terminal and run the client in another:
+Visit <http://127.0.0.1:8000>. The page loads a sample scenario, lets you edit its JSON, sends it to the local workflow and displays the returned report. Use the export feature to save a JSON result.
+
+## Input and sample results
+
+`layout` contains width, height, walls and robot objects with start and goal coordinates.
+
+| Field | Shape in the fixture |
+| --- | --- |
+| `layout` | object (4 keys) |
+
+The shipped input in `examples/scenario.json` is reproduced below.
+
+```json
+{
+  "layout": {
+    "width": 3,
+    "height": 3,
+    "walls": [],
+    "robots": [
+      {
+        "id": "a",
+        "start": [
+          0,
+          1
+        ],
+        "goal": [
+          2,
+          1
+        ]
+      },
+      {
+        "id": "b",
+        "start": [
+          2,
+          1
+        ],
+        "goal": [
+          0,
+          1
+        ]
+      }
+    ]
+  }
+}
+```
+
+### What to look for in the report
+
+The values below come from an actual local run of the shipped fixture. Arrays and long objects are summarized where necessary; the full command output contains every field. Timings, random IDs or platform-dependent measurements can vary.
+
+| Result field | Meaning | Sample result |
+| --- | --- | --- |
+| `makespan` | Last arrival time in ticks | `4` |
+| `verified` | Core collision validation | `true` |
+| `engineering_analysis.verified` | Independent reservation verification | `true` |
+
+The `engineering_analysis` section comes from `path_verifier.py`. It uses the assumptions described in the implementation notes above.
+
+### Experiment
+
+Add an obstacle or switch two robots' start/goal positions; inspect planned waits and conflict checks.
+
+## Repository map
+
+| File or directory | Responsibility |
+| --- | --- |
+| [`robot_path_planner.py`](robot_path_planner.py) | Plan space-time reserved paths. |
+| [`warehouse_simulation.py`](warehouse_simulation.py) | Parse the current scenario and assemble the primary and independent reports. |
+| [`path_verifier.py`](path_verifier.py) | Verify vertex and edge conflicts. |
+| [`examples/scenario.json`](examples/scenario.json) | Reproducible input used by the report and tests. |
+| `report_cli.py` | Offline JSON entry point, validation and optional atomic report output. |
+| `server.py` | Loopback HTTP API and static workbench assets. |
+| `client.py` | Local HTTP client with JSON responses and structured errors. |
+| `batch_runner.py` / `examples/batch.json` | Bounded concurrent execution and its runnable input. |
+| `dashboard/` | HTML, CSS and JavaScript for the scenario editor and report view. |
+| `test_*` | Standalone core tests plus scenario, analysis and integration verification. |
+| `.github/workflows/tests.yml` | CI commands for the repository. |
+
+## Local API and batch execution
+
+The service listens on loopback; it is for development rather than public deployment. While the server is running, the Python client can execute the same scenario through HTTP:
 
 ```sh
 python client.py --port 8000 --input examples/scenario.json --output report.json
 ```
 
-Run all tests with `python -m unittest discover` and the individual scripts listed in CI (the original assertion-based checks also run as standalone scripts).
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| `GET` | `/api/info` | Project title and request-size metadata. |
+| `GET` | `/api/scenario` | Complete sample scenario. |
+| `POST` | `/api/run` | Accept one JSON scenario and return its report. |
+| `POST` | `/api/batch` | Accept `{ "items": [...], "workers": 2 }` and return ordered per-scenario results. |
 
-## Concurrent scenario batches
+Example of an equivalent request in PowerShell (with the server running):
 
-`batch_runner.py` executes a bounded batch of up to 16 scenarios with up to four workers. Results retain input order, each successful scenario has a canonical SHA-256 input fingerprint, and an invalid entry does not abort unrelated entries. Example:
+```powershell
+curl.exe -s -H "Content-Type: application/json" --data-binary "@examples/scenario.json" http://127.0.0.1:8000/api/run
+```
+
+Run several scenarios locally without HTTP:
 
 ```sh
 python batch_runner.py examples/batch.json --workers 2
 ```
 
-The local HTTP API also accepts `POST /api/batch` with `{"items": [...], "workers": 2}`. Each item has an `id` and a `scenario` object. The client exposes `ScenarioClient.batch(items, workers)`; `test_batch_runner.py` verifies both local execution and live HTTP transport. Inputs and reports are not persisted unless an output is explicitly requested.
+Each batch entry includes a unique ID and a scenario object. The batch runner accepts up to sixteen scenarios and four workers, preserves input order, isolates invalid entries and includes a SHA-256 fingerprint of each successful input. No report is written unless an output path is explicitly requested.
+
+## Tests
+
+Core checks: Obstacle-aware search, vertex collision prevention and head-on edge swap prevention.
+
+The scenario and `path_verifier.py` tests check sample-specific behavior, the merged report and preservation of the input. Server and client tests make real loopback HTTP requests; the batch tests cover bounded execution, order and failure isolation.
+
+A regression check from [`test_path_verifier.py`](test_path_verifier.py) pins the following sample expectations (excerpt):
+
+```python
+self.assertTrue(report['verified'])
+self.assertEqual(report['robots'], 2)
+```
+
+Run the same standalone test scripts configured in GitHub Actions:
+
+```sh
+python test_robot_path_planner.py
+python test_warehouse_simulation.py
+python test_server.py
+python test_path_verifier.py
+python test_client.py
+python test_batch_runner.py
+```
+
+## Scope and trade-offs
+
+Prioritized planning may miss a solution even if another priority order works. The simulator has no physical robot dynamics, localization or safety certification.
+
+A natural next step would be to use scalable search, robot motion limits, richer scheduling and formal validation before deployment.
