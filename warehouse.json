@@ -1,0 +1,1 @@
+{"width":6,"height":5,"walls":[[2,1],[2,2],[2,3]],"robots":[{"id":"R1","start":[0,0],"goal":[5,4]},{"id":"R2","start":[5,0],"goal":[0,4]},{"id":"R3","start":[1,4],"goal":[5,1]}]}
